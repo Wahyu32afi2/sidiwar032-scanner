@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIDIWAR 032 - Scanner QR</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: auto;
+      padding: 18px;
+      background: #f5f7f6;
+    }
+    h2, p { text-align: center; }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 7px;
+      background: #176b45;
+      color: white;
+      font-size: 16px;
+    }
+    button:disabled { background: #999; }
+    #reader {
+      margin-top: 18px;
+      background: white;
+      padding: 8px;
+      border-radius: 8px;
+    }
+    #hasil {
+      background: white;
+      padding: 14px;
+      margin-top: 15px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>SIDIWAR 032</h2>
+  <p>SCANNER QR IURAN WARGA</p>
+
+  <button id="mulai" onclick="mulaiScan()">
+    MULAI SCAN QR
+  </button>
+
+  <div id="reader"></div>
+
+  <div id="hasil">
+    Siap melakukan pemindaian.
+  </div>
+
+  <button id="ulang" onclick="mulaiScan()" disabled>
+    SCAN BERIKUTNYA
+  </button>
+
+  <script>
+    let scanner = null;
+    let kameraAktif = false;
+    let sedangProses = false;
+
+    function pesan(teks) {
+      document.getElementById("hasil").innerText = teks;
+    }
+
+    async function mulaiScan() {
+      if (typeof Html5Qrcode === "undefined") {
+        pesan("Library QR gagal dimuat. Periksa internet.");
+        return;
+      }
+
+      if (scanner && kameraAktif) {
+        try { await scanner.stop(); } catch(e) {}
+      }
+
+      if (scanner) {
+        try { await scanner.clear(); } catch(e) {}
+      }
+
+      scanner = new Html5Qrcode("reader");
+      sedangProses = false;
+
+      document.getElementById("mulai").disabled = true;
+      document.getElementById("ulang").disabled = true;
+      pesan("Membuka kamera...");
+
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 230, height: 230 }
+          },
+          hasilScan,
+          function() {}
+        );
+
+        kameraAktif = true;
+        pesan("Kamera aktif. Arahkan ke QR warga.");
+
+      } catch(err) {
+        kameraAktif = false;
+        document.getElementById("mulai").disabled = false;
+        pesan("Kamera gagal dibuka: " + err);
+      }
+    }
+
+    async function hasilScan(teks) {
+      if (sedangProses) return;
+      sedangProses = true;
+
+      const idKK = String(teks).trim().toUpperCase();
+
+      if (!/^KK\d{4,}$/.test(idKK)) {
+        sedangProses = false;
+        pesan("QR tidak valid untuk SIDIWAR 032.");
+        return;
+      }
+
+      try {
+        if (scanner && kameraAktif) {
+          await scanner.stop();
+          kameraAktif = false;
+        }
+      } catch(e) {}
+
+      pesan("QR terbaca: " + idKK);
+
+      if (!window.opener || window.opener.closed) {
+        pesan("Halaman utama SIDIWAR tidak ditemukan. Buka scanner dari halaman utama.");
+        document.getElementById("mulai").disabled = false;
+        return;
+      }
+
+      window.opener.postMessage({
+        type: "SIDIWAR_QR_SCAN",
+        idKK: idKK
+      }, "*");
+
+      pesan("ID_KK " + idKK + " berhasil dikirim ke halaman utama SIDIWAR. Silakan kembali ke tab sebelumnya.");
+
+      document.getElementById("ulang").disabled = false;
+      document.getElementById("mulai").disabled = false;
+    }
+  </script>
+
+</body>
+</html>
