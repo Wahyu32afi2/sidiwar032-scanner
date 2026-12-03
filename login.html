@@ -94,10 +94,10 @@
     <p class="subtitle">Sistem Informasi Digital Warga<br>RT 032 / RW 09 Pondok Afi 2</p>
 
     <form id="loginForm">
-      <label for="username">Username</label>
-      <input id="username" type="text"
-        placeholder="Masukkan username"
-        autocomplete="username" required>
+      <label for="email">Email</label>
+      <input id="email" type="email"
+        placeholder="Masukkan email"
+        autocomplete="username" required >
 
       <label for="password">Password</label>
       <input id="password" type="password"
@@ -117,20 +117,51 @@
 </p>
 
 <script type="module">
+  import { auth } from "./firebase-init.js";
+
+  import {
+    signInWithEmailAndPassword
+  } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+  const form = document.getElementById("loginForm");
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
   const status = document.getElementById("firebaseStatus");
 
-  try {
-    const hasil = await import("./firebase-init.js");
+  status.textContent = "FIREBASE SIAP";
+  status.style.color = "green";
 
-    if (hasil.auth) {
-      status.textContent = "KONEKSI FIREBASE BERHASIL";
+  form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    status.textContent = "MEMERIKSA LOGIN...";
+    status.style.color = "blue";
+
+    try {
+      const hasilLogin = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      const idToken = await hasilLogin.user.getIdToken();
+
+      status.textContent = "FIREBASE LOGIN BERHASIL";
       status.style.color = "green";
+
+      console.log("TOKEN FIREBASE BERHASIL DITERIMA");
+
+      // Pemeriksaan backend akan ditambahkan pada langkah berikutnya.
+
+    } catch (error) {
+      status.textContent = "LOGIN GAGAL: " + error.code;
+      status.style.color = "red";
+      console.error(error);
     }
-  } catch (error) {
-    status.textContent = "KONEKSI FIREBASE GAGAL: " + error.message;
-    status.style.color = "red";
-    console.error(error);
-  }
+  });
 </script>
 </body>
 </html>
