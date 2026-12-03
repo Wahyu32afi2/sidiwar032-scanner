@@ -111,5 +111,28 @@
       Akses khusus Admin, Petugas, dan Ketua RT
     </p>
   </main>
+  
+<p id="firebaseStatus" style="text-align:center;font-size:13px;color:#687873;margin-top:12px;">
+  Memeriksa koneksi Firebase...
+</p>
+
+<script type="module">
+  const status = document.getElementById("firebaseStatus");
+
+  try {
+    const hasil = await import("./firebase-init.js");
+
+    if (hasil.auth) {
+      status.textContent = "KONEKSI FIREBASE BERHASIL";
+      status.style.color = "green";
+    }
+  } catch (error) {
+    status.textContent = "KONEKSI FIREBASE GAGAL: " + error.message;
+    status.style.color = "red";
+    console.error(error);
+  }
+</script>
+</body>
+
 </body>
 </html>
